@@ -1,0 +1,211 @@
+.favorites-page {
+  width: min(1200px, 90%);
+  min-height: 65vh;
+  margin: 0 auto;
+  padding: var(--space-7) 0;
+}
+
+.favorites-page__header {
+  margin-bottom: var(--space-7);
+}
+
+.favorites-page__header > span {
+  color: var(--color-accent);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  letter-spacing: 0.15em;
+}
+
+.favorites-page__header h1 {
+  margin: var(--space-2) 0;
+  color: var(--color-text-primary);
+  font-family: "DM Serif Display", serif;
+  font-size: var(--font-size-3xl);
+}
+
+.favorites-page__header p {
+  color: var(--color-text-secondary);
+  line-height: 1.6;
+}
+
+.favorites-page__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-6);
+}
+
+.favorites-page__card {
+  overflow: hidden;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+
+.favorites-page__poster {
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  background-color: var(--color-background);
+}
+
+.favorites-page__poster img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  transition: transform 0.3s ease;
+}
+
+.favorites-page__card:hover .favorites-page__poster img {
+  transform: scale(1.04);
+}
+
+.favorites-page__info {
+  padding: var(--space-4);
+}
+
+.favorites-page__info h2 {
+  margin-bottom: var(--space-2);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-lg);
+}
+
+.favorites-page__info > a {
+  text-decoration: none;
+}
+
+.favorites-page__info p,
+.favorites-page__info span {
+  display: block;
+  margin-bottom: var(--space-2);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.favorites-page__info button {
+  width: 100%;
+  margin-top: var(--space-3);
+  padding: 0.7rem 1rem;
+  border: 1px solid var(--color-accent);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--color-accent);
+  font-family: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.favorites-page__info button:hover:not(:disabled) {
+  background-color: var(--color-accent);
+  color: var(--color-background);
+}
+
+.favorites-page__info button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.favorites-page__empty {
+  padding: var(--space-7) var(--space-4);
+  text-align: center;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background-color: var(--color-surface);
+}
+
+.favorites-page__empty h2 {
+  margin-bottom: var(--space-3);
+  color: var(--color-text-primary);
+  font-family: "DM Serif Display", serif;
+}
+
+.favorites-page__empty p {
+  margin-bottom: var(--space-4);
+  color: var(--color-text-secondary);
+}
+
+.favorites-page__empty a {
+  display: inline-block;
+  padding: 0.75rem 1.25rem;
+  border-radius: 4px;
+  background-color: var(--color-accent);
+  color: var(--color-background);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.favorites-page__feedback,
+.favorites-page__feedback--error {
+  margin-bottom: var(--space-4);
+  font-size: var(--font-size-sm);
+}
+
+.favorites-page__feedback {
+  color: var(--color-accent);
+}
+
+.favorites-page__feedback--error {
+  color: #e58b8b;
+}
+
+@media (max-width: 900px) {
+  .favorites-page__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .favorites-page {
+    width: 92%;
+    padding: var(--space-6) 0;
+  }
+
+  .favorites-page__grid {
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+  }
+
+  .favorites-page__header h1 {
+    font-size: var(--font-size-2xl);
+  }
+
+  .favorites-page__card {
+    display: grid;
+    grid-template-columns: 110px minmax(0, 1fr);
+  }
+
+  .favorites-page__poster {
+    height: 100%;
+    min-height: 165px;
+  }
+
+  .favorites-page__info {
+    padding: var(--space-3);
+  }
+
+  .favorites-page__info h2 {
+    font-size: var(--font-size-base);
+  }
+}
+
+.favorites-page__card > a:focus-visible,
+.favorites-page__info > a:focus-visible,
+.favorites-page__info button:focus-visible,
+.favorites-page__empty a:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .favorites-page__poster img,
+  .favorites-page__info button {
+    transition: none;
+  }
+
+  .favorites-page__card:hover .favorites-page__poster img {
+    transform: none;
+  }
+}

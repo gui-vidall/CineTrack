@@ -1,0 +1,184 @@
+@import url("https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600;700&display=swap");
+
+/* ========================================
+   DESIGN TOKENS
+======================================== */
+
+:root {
+  /* Cores de fundo */
+  --color-background: #141518;
+  --color-surface: #1e2024;
+
+  /* Cores de texto */
+  --color-text-primary: #f1ede5;
+  --color-text-secondary: #a7a39b;
+
+  /* Cores de destaque */
+  --color-accent: #c5a16b;
+
+  /* Bordas e divisórias */
+  --color-border: #35373c;
+
+  /* Estados de interação */
+  --color-accent-hover: #d4b580;
+  --color-accent-active: #ad8953;
+
+  --color-surface-hover: #292b30;
+  --color-surface-active: #32343a;
+
+  --color-focus: #c5a16b;
+
+  --color-disabled: #65615a;
+
+  /* Tipografia */
+  --font-primary: "Inter", sans-serif;
+  --font-display: "DM Serif Display", serif;
+
+  /* Tamanhos tipográficos */
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.25rem;
+  --font-size-xl: 1.5rem;
+  --font-size-2xl: 2rem;
+  --font-size-3xl: 2.75rem;
+
+  /* Alturas de linha */
+  --line-height-tight: 1.2;
+  --line-height-normal: 1.5;
+  --line-height-relaxed: 1.7;
+
+  /* Espaçamentos */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+
+  /* Bordas */
+  --border-width: 1px;
+
+  /* Arredondamentos */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-full: 9999px;
+
+  /* Sombras */
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.2);
+  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.25);
+  --shadow-lg: 0 8px 28px rgba(0, 0, 0, 0.3);
+}
+
+/* ========================================
+   RESET E CONFIGURAÇÕES GLOBAIS
+======================================== */
+
+* {
+  box-sizing: border-box;
+}
+
+/* ========================================
+   ESTRUTURA BÁSICA
+======================================== */
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+
+  font-family: var(--font-primary);
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-normal);
+
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  color: var(--color-text-primary);
+  background-color: var(--color-background);
+  color-scheme: dark;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+/* ========================================
+   HIERARQUIA TIPOGRÁFICA
+======================================== */
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  line-height: var(--line-height-tight);
+  color: var(--color-text-primary);
+}
+
+h1 {
+  font-size: var(--font-size-3xl);
+}
+
+h2 {
+  font-size: var(--font-size-2xl);
+}
+
+h3 {
+  font-size: var(--font-size-xl);
+}
+
+p {
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-relaxed);
+  color: var(--color-text-secondary);
+}
+
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: var(--space-4);
+  z-index: 100;
+
+  padding: var(--space-3) var(--space-4);
+
+  color: var(--color-background);
+  background-color: var(--color-accent);
+  border-radius: var(--radius-sm);
+}
+
+.skip-link:focus {
+  top: var(--space-4);
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+@media (max-width: 480px) {
+  h1 {
+    font-size: var(--font-size-2xl);
+  }
+
+  h2 {
+    font-size: var(--font-size-xl);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
