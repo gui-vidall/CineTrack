@@ -310,6 +310,74 @@ O projeto passou por etapas de validação funcional e técnica, incluindo:
 - Testes de integração entre frontend, API e banco de dados.
 - Validação das funcionalidades no ambiente publicado.
 
+## Testes e qualidade de código
+
+O projeto possui testes automatizados no backend e ferramentas de análise estática e compilação no frontend.
+
+### Backend
+
+Acesse a pasta `backend`:
+
+```bash
+cd backend
+```
+
+Execute os testes em modo interativo:
+
+```bash
+npm test
+```
+
+Para executar todos os testes uma única vez:
+
+```bash
+npm run test:run
+```
+
+Para executar os testes de integração:
+
+```bash
+npm run test:integration
+```
+
+Os testes de integração utilizam as configurações definidas no arquivo `.env.test`.
+
+### Frontend
+
+Acesse a pasta `frontend`:
+
+```bash
+cd frontend
+```
+
+Execute o ESLint para verificar possíveis problemas no código:
+
+```bash
+npm run lint
+```
+
+Gere a versão otimizada para produção:
+
+```bash
+npm run build
+```
+
+Para visualizar localmente a versão compilada:
+
+```bash
+npm run preview
+```
+
+### Auditoria de dependências
+
+Em cada pasta (`backend` e `frontend`), execute:
+
+```bash
+npm audit
+```
+
+Esse comando verifica vulnerabilidades conhecidas nas dependências instaladas.
+
 ## Publicação
 
 A aplicação está hospedada no Render, com frontend e backend publicados como serviços independentes.
