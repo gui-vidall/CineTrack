@@ -7,7 +7,14 @@ export async function register(req, res) {
     const { nome, email, senha } = req.body;
 
     // 1. Validar campos obrigatórios
-    if (!nome || !email || !senha) {
+    if (
+      typeof nome !== "string" ||
+      typeof email !== "string" ||
+      typeof senha !== "string" ||
+      !nome.trim() ||
+      !email.trim() ||
+      !senha
+    ) {
       return res.status(400).json({
         message: "Nome, e-mail e senha são obrigatórios.",
       });

@@ -108,7 +108,7 @@ describe("Cadastro administrativo de diretores e gêneros", () => {
     configurarAutenticacaoAdmin();
 
     mockQuery.mockResolvedValueOnce({
-      rows: [{ id: 1 }],
+      rows: [{ id: 1, ativo: true }],
     });
 
     const response = await request(app)

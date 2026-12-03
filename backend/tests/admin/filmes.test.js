@@ -206,9 +206,7 @@ describe("Cadastro administrativo de filmes", () => {
       );
 
     expect(response.status).toBe(400);
-    expect(response.body.message).toBe(
-      "A data de lançamento deve estar no formato YYYY-MM-DD.",
-    );
+    expect(response.body.message).toBe("Data de lançamento inválida.");
 
     expect(mockConnect).not.toHaveBeenCalled();
   });
@@ -247,7 +245,7 @@ describe("Cadastro administrativo de filmes", () => {
 
     expect(response.status).toBe(400);
     expect(response.body.message).toBe(
-      "O diretor informado não foi encontrado.",
+      "O diretor informado não foi encontrado ou está desativado.",
     );
 
     expect(mockClientQuery).toHaveBeenCalledWith("ROLLBACK");

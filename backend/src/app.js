@@ -65,4 +65,35 @@ app.get("/health", async (req, res) => {
   }
 });
 
+// Rota para endpoints inexistentes
+app.use((req, res) => {
+  res.status(404).json({
+    message: "Rota não encontrada.",
+  });
+});
+
+// Tratamento global de erros
+app.use((error, req, res, next) => {
+  console.error("Erro não tratado na API:", error);
+
+  if (res.headersSent) {
+    return next(error);
+  }
+
+  const status =
+    Number.isInteger(error.status) && error.status >= 400 && error.status < 600
+      ? error.status
+      : 500;
+
+  let message = "Erro interno do servidor.";
+
+  if (status === 400) {
+    message = "Requisição inválida.";
+  } else if (status === 413) {
+    message = "O conteúdo enviado excede o limite permitido.";
+  }
+
+  return res.status(status).json({ message });
+});
+
 export default app;

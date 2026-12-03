@@ -47,11 +47,9 @@ export async function listarFilmesAdmin(req, res) {
 export async function listarDiretoresAdmin(req, res) {
   try {
     const result = await pool.query(`
-      SELECT
-        id,
-        nome
-      FROM diretores
-      ORDER BY nome ASC;
+      SELECT id, nome, ativo
+  FROM diretores
+  ORDER BY nome ASC;
     `);
 
     return res.status(200).json(result.rows);
@@ -116,12 +114,15 @@ export async function cadastrarFilme(req, res) {
     poster_url,
     diretor_id,
     generos = [],
-  } = req.body;
+  } = req.body ?? {};
 
   // Validação dos campos obrigatórios
   if (
-    !titulo?.trim() ||
+    typeof titulo !== "string" ||
+    !titulo.trim() ||
     !data_lancamento ||
+    (typeof duracao !== "number" && typeof duracao !== "string") ||
+    String(duracao).trim() === "" ||
     !Number.isInteger(Number(duracao)) ||
     Number(duracao) <= 0 ||
     !/^[1-9]\d*$/.test(String(diretor_id))
@@ -131,10 +132,17 @@ export async function cadastrarFilme(req, res) {
     });
   }
 
-  // Validação do formato da data
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(data_lancamento)) {
+  // Validação da data
+  const dataValida =
+    /^\d{4}-\d{2}-\d{2}$/.test(data_lancamento) &&
+    !Number.isNaN(Date.parse(`${data_lancamento}T00:00:00Z`)) &&
+    new Date(`${data_lancamento}T00:00:00Z`)
+      .toISOString()
+      .startsWith(data_lancamento);
+
+  if (!dataValida) {
     return res.status(400).json({
-      message: "A data de lançamento deve estar no formato YYYY-MM-DD.",
+      message: "Data de lançamento inválida.",
     });
   }
 
@@ -149,14 +157,19 @@ export async function cadastrarFilme(req, res) {
     });
   }
 
-  const client = await pool.connect();
+  let client;
 
   try {
+    client = await pool.connect();
+
     await client.query("BEGIN");
 
     // Verifica se o diretor existe
     const diretor = await client.query(
-      "SELECT id FROM diretores WHERE id = $1",
+      `SELECT id
+   FROM diretores
+   WHERE id = $1
+     AND ativo = TRUE`,
       [diretor_id],
     );
 
@@ -164,7 +177,7 @@ export async function cadastrarFilme(req, res) {
       await client.query("ROLLBACK");
 
       return res.status(400).json({
-        message: "O diretor informado não foi encontrado.",
+        message: "O diretor informado não foi encontrado ou está desativado.",
       });
     }
 
@@ -185,6 +198,22 @@ export async function cadastrarFilme(req, res) {
           message: "Um ou mais gêneros não existem ou estão desativados.",
         });
       }
+    }
+
+    // Validação dos campos opcionais
+    const opcionais = [titulo_original, sinopse, poster_url];
+
+    if (
+      opcionais.some(
+        (valor) =>
+          valor !== undefined && valor !== null && typeof valor !== "string",
+      )
+    ) {
+      await client.query("ROLLBACK");
+
+      return res.status(400).json({
+        message: "Os campos opcionais devem ser textos ou nulos.",
+      });
     }
 
     // Insere o filme
@@ -230,7 +259,13 @@ export async function cadastrarFilme(req, res) {
       generos,
     });
   } catch (error) {
-    await client.query("ROLLBACK");
+    if (client) {
+      try {
+        await client.query("ROLLBACK");
+      } catch (rollbackError) {
+        console.error("Erro ao reverter cadastro do filme:", rollbackError);
+      }
+    }
 
     console.error("Erro ao cadastrar filme:", error);
 
@@ -238,7 +273,7 @@ export async function cadastrarFilme(req, res) {
       message: "Erro interno ao cadastrar filme.",
     });
   } finally {
-    client.release();
+    client?.release();
   }
 }
 
@@ -260,13 +295,15 @@ export async function atualizarFilme(req, res) {
     poster_url,
     diretor_id,
     generos,
-  } = req.body;
+  } = req.body ?? {};
 
   // Validação dos campos obrigatórios
   if (
     typeof titulo !== "string" ||
     !titulo.trim() ||
     typeof data_lancamento !== "string" ||
+    (typeof duracao !== "number" && typeof duracao !== "string") ||
+    String(duracao).trim() === "" ||
     !Number.isInteger(Number(duracao)) ||
     Number(duracao) <= 0 ||
     !/^[1-9]\d*$/.test(String(diretor_id))
@@ -315,9 +352,11 @@ export async function atualizarFilme(req, res) {
     });
   }
 
-  const client = await pool.connect();
+  let client;
 
   try {
+    client = await pool.connect();
+
     await client.query("BEGIN");
 
     // Verifica se o filme existe e bloqueia sua edição simultânea
@@ -339,7 +378,10 @@ export async function atualizarFilme(req, res) {
 
     // Verifica se o diretor existe
     const diretor = await client.query(
-      "SELECT id FROM diretores WHERE id = $1",
+      `SELECT id
+   FROM diretores
+   WHERE id = $1
+     AND ativo = TRUE`,
       [diretor_id],
     );
 
@@ -347,7 +389,7 @@ export async function atualizarFilme(req, res) {
       await client.query("ROLLBACK");
 
       return res.status(400).json({
-        message: "O diretor informado não foi encontrado.",
+        message: "O diretor informado não foi encontrado ou está desativado.",
       });
     }
 
@@ -415,7 +457,13 @@ export async function atualizarFilme(req, res) {
       generos,
     });
   } catch (error) {
-    await client.query("ROLLBACK");
+    if (client) {
+      try {
+        await client.query("ROLLBACK");
+      } catch (rollbackError) {
+        console.error("Erro ao reverter atualização do filme:", rollbackError);
+      }
+    }
 
     console.error("Erro ao atualizar filme:", error);
 
@@ -423,13 +471,13 @@ export async function atualizarFilme(req, res) {
       message: "Erro interno ao atualizar filme.",
     });
   } finally {
-    client.release();
+    client?.release();
   }
 }
 
 export async function alterarStatusFilme(req, res) {
   const { id } = req.params;
-  const { ativo } = req.body;
+  const { ativo } = req.body ?? {};
 
   // Valida o identificador
   if (!/^[1-9]\d*$/.test(id)) {
@@ -478,7 +526,7 @@ export async function alterarStatusFilme(req, res) {
 }
 
 export async function cadastrarDiretor(req, res) {
-  const { nome } = req.body;
+  const { nome } = req.body ?? {};
 
   if (typeof nome !== "string" || !nome.trim()) {
     return res.status(400).json({
@@ -494,15 +542,17 @@ export async function cadastrarDiretor(req, res) {
 
   try {
     const existente = await pool.query(
-      `SELECT id
-       FROM diretores
-       WHERE LOWER(nome) = LOWER($1)`,
+      `SELECT id, ativo
+   FROM diretores
+   WHERE LOWER(nome) = LOWER($1)`,
       [nome.trim()],
     );
 
     if (existente.rows.length > 0) {
       return res.status(409).json({
-        message: "Este diretor já está cadastrado.",
+        message: existente.rows[0].ativo
+          ? "Este diretor já está cadastrado."
+          : "Este diretor já existe, mas está desativado. Reative-o em vez de cadastrá-lo novamente.",
       });
     }
 
@@ -518,6 +568,12 @@ export async function cadastrarDiretor(req, res) {
       diretor: result.rows[0],
     });
   } catch (error) {
+    if (error.code === "23505") {
+      return res.status(409).json({
+        message: "Este diretor já está cadastrado.",
+      });
+    }
+
     console.error("Erro ao cadastrar diretor:", error);
 
     return res.status(500).json({
@@ -526,8 +582,110 @@ export async function cadastrarDiretor(req, res) {
   }
 }
 
+export async function atualizarDiretor(req, res) {
+  const { id } = req.params;
+  const { nome } = req.body ?? {};
+
+  if (!/^\d+$/.test(id) || Number(id) <= 0) {
+    return res.status(400).json({
+      message: "ID do diretor inválido.",
+    });
+  }
+
+  if (typeof nome !== "string" || !nome.trim()) {
+    return res.status(400).json({
+      message: "O nome do diretor é obrigatório.",
+    });
+  }
+
+  if (nome.trim().length > 150) {
+    return res.status(400).json({
+      message: "O nome do diretor deve ter no máximo 150 caracteres.",
+    });
+  }
+
+  try {
+    const result = await pool.query(
+      `UPDATE diretores
+       SET nome = $1
+       WHERE id = $2
+       RETURNING id, nome, ativo`,
+      [nome.trim(), id],
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        message: "Diretor não encontrado.",
+      });
+    }
+
+    return res.status(200).json({
+      message: "Diretor atualizado com sucesso.",
+      diretor: result.rows[0],
+    });
+  } catch (error) {
+    if (error.code === "23505") {
+      return res.status(409).json({
+        message: "Já existe um diretor cadastrado com este nome.",
+      });
+    }
+
+    console.error("Erro ao atualizar diretor:", error);
+
+    return res.status(500).json({
+      message: "Erro interno ao atualizar diretor.",
+    });
+  }
+}
+
+export async function alterarStatusDiretor(req, res) {
+  const { id } = req.params;
+  const { ativo } = req.body ?? {};
+
+  if (!/^[1-9]\d*$/.test(id)) {
+    return res.status(400).json({
+      message: "Identificador de diretor inválido.",
+    });
+  }
+
+  if (typeof ativo !== "boolean") {
+    return res.status(400).json({
+      message: "O campo ativo deve ser true ou false.",
+    });
+  }
+
+  try {
+    const result = await pool.query(
+      `UPDATE diretores
+       SET ativo = $1
+       WHERE id = $2
+       RETURNING id, nome, ativo`,
+      [ativo, id],
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        message: "Diretor não encontrado.",
+      });
+    }
+
+    return res.status(200).json({
+      message: ativo
+        ? "Diretor reativado com sucesso."
+        : "Diretor desativado com sucesso.",
+      diretor: result.rows[0],
+    });
+  } catch (error) {
+    console.error("Erro ao alterar status do diretor:", error);
+
+    return res.status(500).json({
+      message: "Erro interno ao alterar status do diretor.",
+    });
+  }
+}
+
 export async function cadastrarGenero(req, res) {
-  const { nome } = req.body;
+  const { nome } = req.body ?? {};
 
   if (typeof nome !== "string" || !nome.trim()) {
     return res.status(400).json({
@@ -569,6 +727,12 @@ export async function cadastrarGenero(req, res) {
       genero: result.rows[0],
     });
   } catch (error) {
+    if (error.code === "23505") {
+      return res.status(409).json({
+        message: "Este gênero já está cadastrado.",
+      });
+    }
+
     console.error("Erro ao cadastrar gênero:", error);
 
     return res.status(500).json({
@@ -577,9 +741,67 @@ export async function cadastrarGenero(req, res) {
   }
 }
 
+export async function atualizarGenero(req, res) {
+  const { id } = req.params;
+  const { nome } = req.body ?? {};
+
+  if (!/^[1-9]\d*$/.test(id)) {
+    return res.status(400).json({
+      message: "Identificador de gênero inválido.",
+    });
+  }
+
+  if (typeof nome !== "string" || !nome.trim()) {
+    return res.status(400).json({
+      message: "O nome do gênero é obrigatório.",
+    });
+  }
+
+  if (nome.trim().length > 50) {
+    return res.status(400).json({
+      message: "O nome do gênero deve ter no máximo 50 caracteres.",
+    });
+  }
+
+  try {
+    const result = await pool.query(
+      `UPDATE generos
+       SET
+         nome = $1,
+         atualizado_em = CURRENT_TIMESTAMP
+       WHERE id = $2
+       RETURNING id, nome, ativo, atualizado_em`,
+      [nome.trim(), id],
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        message: "Gênero não encontrado.",
+      });
+    }
+
+    return res.status(200).json({
+      message: "Gênero atualizado com sucesso.",
+      genero: result.rows[0],
+    });
+  } catch (error) {
+    if (error.code === "23505") {
+      return res.status(409).json({
+        message: "Já existe um gênero com esse nome.",
+      });
+    }
+
+    console.error("Erro ao atualizar gênero:", error);
+
+    return res.status(500).json({
+      message: "Erro interno ao atualizar gênero.",
+    });
+  }
+}
+
 export async function alterarStatusGenero(req, res) {
   const { id } = req.params;
-  const { ativo } = req.body;
+  const { ativo } = req.body ?? {};
 
   if (!/^[1-9]\d*$/.test(id)) {
     return res.status(400).json({

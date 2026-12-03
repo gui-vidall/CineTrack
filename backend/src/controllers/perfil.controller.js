@@ -40,7 +40,7 @@ export async function getProfile(req, res) {
 export async function updateProfile(req, res) {
   try {
     const usuarioId = req.user.id;
-    const { nome, email, avatar_url } = req.body;
+    const { nome, email, avatar_url } = req.body ?? {};
 
     // 1. Validar campos obrigatórios
     if (
@@ -156,7 +156,7 @@ export async function updateProfile(req, res) {
 export async function changePassword(req, res) {
   try {
     const usuarioId = req.user.id;
-    const { senha_atual, nova_senha, confirmar_senha } = req.body;
+    const { senha_atual, nova_senha, confirmar_senha } = req.body ?? {};
 
     // 1. Validar campos obrigatórios
     if (
@@ -165,7 +165,8 @@ export async function changePassword(req, res) {
       typeof confirmar_senha !== "string" ||
       !senha_atual ||
       !nova_senha ||
-      !confirmar_senha
+      !confirmar_senha ||
+      Buffer.byteLength(senha_atual, "utf8") > 72
     ) {
       return res.status(400).json({
         message: "Todos os campos são obrigatórios.",
@@ -235,14 +236,21 @@ export async function changePassword(req, res) {
     const novoHash = await bcrypt.hash(nova_senha, 10);
 
     // 8. Atualizar a senha no banco
-    await pool.query(
+    const updateResult = await pool.query(
       `UPDATE usuarios
- SET senha_hash = $1,
-     token_version = token_version + 1
- WHERE id = $2
-   AND ativo = TRUE`,
+   SET senha_hash = $1,
+       token_version = token_version + 1
+   WHERE id = $2
+     AND ativo = TRUE
+   RETURNING id`,
       [novoHash, usuarioId],
     );
+
+    if (updateResult.rows.length === 0) {
+      return res.status(404).json({
+        message: "Usuário não encontrado ou conta desativada.",
+      });
+    }
 
     return res.status(200).json({
       message: "Senha alterada com sucesso!",
@@ -262,21 +270,27 @@ export async function getProfileStats(req, res) {
 
     const result = await pool.query(
       `SELECT
-        (SELECT COUNT(*)
-         FROM avaliacoes
-         WHERE usuario_id = $1) AS avaliacoes,
+  (SELECT COUNT(*)
+   FROM avaliacoes AS a
+   INNER JOIN filmes AS f ON f.id = a.filme_id
+   WHERE a.usuario_id = $1
+     AND f.ativo = TRUE) AS avaliacoes,
 
-        (SELECT COUNT(*)
-         FROM favoritos
-         WHERE usuario_id = $1) AS favoritos,
+  (SELECT COUNT(*)
+   FROM favoritos AS fav
+   INNER JOIN filmes AS f ON f.id = fav.filme_id
+   WHERE fav.usuario_id = $1
+     AND f.ativo = TRUE) AS favoritos,
 
-        (SELECT COUNT(*)
-         FROM historico_filmes
-         WHERE usuario_id = $1) AS historico,
+  (SELECT COUNT(*)
+   FROM historico_filmes AS h
+   INNER JOIN filmes AS f ON f.id = h.filme_id
+   WHERE h.usuario_id = $1
+     AND f.ativo = TRUE) AS historico,
 
-        (SELECT COUNT(*)
-         FROM listas
-         WHERE usuario_id = $1) AS listas`,
+  (SELECT COUNT(*)
+   FROM listas
+   WHERE usuario_id = $1) AS listas`,
       [usuarioId],
     );
 
@@ -295,10 +309,14 @@ export async function getProfileStats(req, res) {
 export async function deactivateAccount(req, res) {
   try {
     const usuarioId = req.user.id;
-    const { senha_atual } = req.body;
+    const { senha_atual } = req.body ?? {};
 
     // 1. Validar a senha informada
-    if (typeof senha_atual !== "string" || !senha_atual) {
+    if (
+      typeof senha_atual !== "string" ||
+      !senha_atual ||
+      Buffer.byteLength(senha_atual, "utf8") > 72
+    ) {
       return res.status(400).json({
         message: "A senha atual é obrigatória.",
       });
@@ -334,10 +352,11 @@ export async function deactivateAccount(req, res) {
     // 4. Desativar a conta
     const updateResult = await pool.query(
       `UPDATE usuarios
-       SET ativo = FALSE
-       WHERE id = $1
-         AND ativo = TRUE
-       RETURNING id`,
+   SET ativo = FALSE,
+       token_version = token_version + 1
+   WHERE id = $1
+     AND ativo = TRUE
+   RETURNING id`,
       [usuarioId],
     );
 

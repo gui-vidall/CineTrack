@@ -102,7 +102,9 @@ ALTER TABLE public.avaliacoes ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
 CREATE TABLE public.diretores (
     id bigint NOT NULL,
     nome character varying(150) NOT NULL,
-    CONSTRAINT diretores_nome_check CHECK ((((nome)::text <> ''::text) AND ((nome)::text = btrim((nome)::text))))
+    ativo boolean DEFAULT true NOT NULL,
+    CONSTRAINT diretores_nome_check
+        CHECK (((nome)::text <> ''::text) AND ((nome)::text = btrim((nome)::text)))
 );
 
 
@@ -559,6 +561,13 @@ CREATE INDEX idx_lista_filmes_filme ON public.lista_filmes USING btree (filme_id
 --
 
 CREATE INDEX idx_listas_usuario ON public.listas USING btree (usuario_id);
+
+--
+-- Name: idx_recuperacao_senhas_usuario; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_recuperacao_senhas_usuario
+ON public.recuperacao_senhas USING btree (usuario_id);
 
 
 --

@@ -4,6 +4,8 @@ import request from "supertest";
 import crypto from "node:crypto";
 import bcrypt from "bcrypt";
 
+const tokenValido = "a".repeat(64);
+
 const { mockQuery, mockClientQuery, mockRelease } = vi.hoisted(() => ({
   mockQuery: vi.fn(),
   mockClientQuery: vi.fn(),
@@ -36,7 +38,7 @@ describe("POST /api/recuperacao/redefinir", () => {
   });
 
   it("deve redefinir senha com token válido", async () => {
-    const token = "token-valido-cinetrack";
+    const token = tokenValido;
 
     const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
 
@@ -44,6 +46,18 @@ describe("POST /api/recuperacao/redefinir", () => {
       if (sql.includes("SELECT r.id, r.usuario_id")) {
         return {
           rows: [{ id: 1, usuario_id: 10 }],
+        };
+      }
+
+      if (sql.includes("SELECT id") && sql.includes("FOR UPDATE")) {
+        return {
+          rows: [{ id: 1 }],
+        };
+      }
+
+      if (sql.includes("UPDATE usuarios")) {
+        return {
+          rows: [{ id: 10 }],
         };
       }
 
@@ -107,7 +121,7 @@ describe("POST /api/recuperacao/redefinir", () => {
     const response = await request(app)
       .post("/api/recuperacao/redefinir")
       .send({
-        token: "token-invalido",
+        token: "b".repeat(64),
         nova_senha: "NovaSenha123",
         confirmar_senha: "NovaSenha123",
       });
@@ -125,13 +139,15 @@ describe("POST /api/recuperacao/redefinir", () => {
     expect(mockClientQuery).not.toHaveBeenCalledWith(
       expect.stringContaining("COMMIT"),
     );
+
+    expect(mockRelease).toHaveBeenCalledTimes(1);
   });
 
   it("deve rejeitar senhas diferentes", async () => {
     const response = await request(app)
       .post("/api/recuperacao/redefinir")
       .send({
-        token: "token-valido",
+        token: tokenValido,
         nova_senha: "NovaSenha123",
         confirmar_senha: "OutraSenha123",
       });
@@ -145,7 +161,7 @@ describe("POST /api/recuperacao/redefinir", () => {
     const response = await request(app)
       .post("/api/recuperacao/redefinir")
       .send({
-        token: "token-valido",
+        token: tokenValido,
         nova_senha: "1234567",
         confirmar_senha: "1234567",
       });
@@ -163,7 +179,7 @@ describe("POST /api/recuperacao/redefinir", () => {
     const response = await request(app)
       .post("/api/recuperacao/redefinir")
       .send({
-        token: "token-valido",
+        token: tokenValido,
         nova_senha: senha,
         confirmar_senha: senha,
       });
@@ -195,6 +211,12 @@ describe("POST /api/recuperacao/redefinir", () => {
         };
       }
 
+      if (sql.includes("SELECT id") && sql.includes("FOR UPDATE")) {
+        return {
+          rows: [{ id: 1 }],
+        };
+      }
+
       if (sql.includes("UPDATE usuarios")) {
         throw new Error("Falha simulada no banco");
       }
@@ -205,7 +227,7 @@ describe("POST /api/recuperacao/redefinir", () => {
     const response = await request(app)
       .post("/api/recuperacao/redefinir")
       .send({
-        token: "token-valido",
+        token: tokenValido,
         nova_senha: "NovaSenha123",
         confirmar_senha: "NovaSenha123",
       });

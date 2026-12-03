@@ -20,9 +20,13 @@ export async function requestPasswordReset(req, res) {
   let tokenId = null;
 
   try {
-    const { email } = req.body;
+    const { email } = req.body ?? {};
 
-    if (!email || typeof email !== "string") {
+    if (
+      typeof email !== "string" ||
+      !email.trim() ||
+      email.trim().length > 254
+    ) {
       return res.status(400).json({
         message: "Informe um endereço de e-mail válido.",
       });
@@ -68,7 +72,7 @@ export async function requestPasswordReset(req, res) {
 
     tokenId = result.rows[0].id;
 
-    const frontendUrl = process.env.FRONTEND_URL;
+    const frontendUrl = process.env.FRONTEND_URL?.replace(/\/+$/, "");
 
     if (!frontendUrl) {
       throw new Error("A variável FRONTEND_URL não foi configurada.");
@@ -132,14 +136,27 @@ export async function requestPasswordReset(req, res) {
 }
 
 export async function resetPassword(req, res) {
-  const client = await pool.connect();
+  let client;
 
   try {
-    const { token, nova_senha, confirmar_senha } = req.body;
+    const { token, nova_senha, confirmar_senha } = req.body ?? {};
 
-    if (!token || !nova_senha || !confirmar_senha) {
+    if (
+      typeof token !== "string" ||
+      !token.trim() ||
+      typeof nova_senha !== "string" ||
+      !nova_senha ||
+      typeof confirmar_senha !== "string" ||
+      !confirmar_senha
+    ) {
       return res.status(400).json({
         message: "Informe o token e os campos de senha.",
+      });
+    }
+
+    if (!/^[a-f0-9]{64}$/.test(token)) {
+      return res.status(400).json({
+        message: "Token inválido, expirado ou já utilizado.",
       });
     }
 
@@ -163,6 +180,8 @@ export async function resetPassword(req, res) {
 
     const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
 
+    client = await pool.connect();
+
     await client.query("BEGIN");
 
     const result = await client.query(
@@ -173,7 +192,7 @@ export async function resetPassword(req, res) {
          AND r.utilizado_em IS NULL
          AND r.expira_em > CURRENT_TIMESTAMP
          AND u.ativo = TRUE
-       FOR UPDATE OF r`,
+       FOR UPDATE OF u`,
       [tokenHash],
     );
 
@@ -187,18 +206,46 @@ export async function resetPassword(req, res) {
 
     const recuperacao = result.rows[0];
 
+    const tokenAtualResult = await client.query(
+      `SELECT id
+   FROM recuperacao_senhas
+   WHERE id = $1
+     AND usuario_id = $2
+     AND utilizado_em IS NULL
+     AND expira_em > CURRENT_TIMESTAMP
+   FOR UPDATE`,
+      [recuperacao.id, recuperacao.usuario_id],
+    );
+
+    if (tokenAtualResult.rows.length === 0) {
+      await client.query("ROLLBACK");
+
+      return res.status(400).json({
+        message: "Token inválido, expirado ou já utilizado.",
+      });
+    }
+
     const bcrypt = (await import("bcrypt")).default;
     const senhaHash = await bcrypt.hash(nova_senha, 10);
 
-    await client.query(
+    const updateResult = await client.query(
       `UPDATE usuarios
    SET senha_hash = $1,
        token_version = token_version + 1,
        atualizado_em = CURRENT_TIMESTAMP
    WHERE id = $2
-     AND ativo = TRUE`,
+     AND ativo = TRUE
+   RETURNING id`,
       [senhaHash, recuperacao.usuario_id],
     );
+
+    if (updateResult.rows.length === 0) {
+      await client.query("ROLLBACK");
+
+      return res.status(400).json({
+        message: "Token inválido, expirado ou já utilizado.",
+      });
+    }
 
     await client.query(
       `UPDATE recuperacao_senhas
@@ -214,7 +261,13 @@ export async function resetPassword(req, res) {
       message: "Senha redefinida com sucesso. Faça login com sua nova senha.",
     });
   } catch (error) {
-    await client.query("ROLLBACK");
+    if (client) {
+      try {
+        await client.query("ROLLBACK");
+      } catch (rollbackError) {
+        console.error("Erro ao reverter redefinição de senha:", rollbackError);
+      }
+    }
 
     console.error("Erro ao redefinir senha:", error);
 
@@ -222,6 +275,6 @@ export async function resetPassword(req, res) {
       message: "Não foi possível redefinir sua senha.",
     });
   } finally {
-    client.release();
+    client?.release();
   }
 }

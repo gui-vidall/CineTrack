@@ -16,14 +16,16 @@ const poolConfig = {
 if (process.env.DB_SSL === "true") {
   const caPath = process.env.DB_SSL_CA;
 
-  if (!caPath) {
-    throw new Error("DB_SSL_CA deve ser configurado quando DB_SSL=true.");
-  }
-
   poolConfig.ssl = {
-    ca: fs.readFileSync(path.resolve(caPath), "utf8"),
     rejectUnauthorized: true,
+    ...(caPath && {
+      ca: fs.readFileSync(path.resolve(caPath), "utf8"),
+    }),
   };
 }
 
 export const pool = new Pool(poolConfig);
+
+pool.on("error", (error) => {
+  console.error("Erro inesperado em cliente ocioso do PostgreSQL:", error);
+});
