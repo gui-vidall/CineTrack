@@ -40,7 +40,10 @@ function ResetPassword() {
       setPassword("");
       setConfirmPassword("");
     } catch (err) {
-      setError(err.message || "Não foi possível redefinir sua senha.");
+      console.error("Erro ao redefinir senha:", err);
+      setError(
+        "Não foi possível redefinir sua senha. Verifique se o link ainda é válido e tente novamente.",
+      );
     } finally {
       setLoading(false);
     }
@@ -48,9 +51,13 @@ function ResetPassword() {
 
   return (
     <>
+      <a className="skip-link" href="#main-content">
+        Pular para o conteúdo
+      </a>
+
       <Header />
 
-      <main className="login">
+      <main id="main-content" tabIndex={-1} className="login">
         <section className="login__container">
           <span className="login__eyebrow">RECUPERAÇÃO DE ACESSO</span>
 
@@ -62,7 +69,12 @@ function ResetPassword() {
 
           {!token ? (
             <>
-              <p className="login__error" role="alert">
+              <p
+                className="login__error"
+                role="alert"
+                aria-live="assertive"
+                aria-atomic="true"
+              >
                 Link de recuperação inválido ou incompleto.
               </p>
 
@@ -71,7 +83,11 @@ function ResetPassword() {
               </p>
             </>
           ) : (
-            <form className="login__form" onSubmit={handleSubmit}>
+            <form
+              className="login__form"
+              onSubmit={handleSubmit}
+              aria-busy={loading}
+            >
               <div className="login__field">
                 <label htmlFor="new-password">Nova senha</label>
 
@@ -113,13 +129,23 @@ function ResetPassword() {
               </div>
 
               {error && (
-                <p className="login__error" role="alert">
+                <p
+                  className="login__error"
+                  role="alert"
+                  aria-live="assertive"
+                  aria-atomic="true"
+                >
                   {error}
                 </p>
               )}
 
               {success && (
-                <p className="register__success" role="status">
+                <p
+                  className="register__success"
+                  role="status"
+                  aria-live="polite"
+                  aria-atomic="true"
+                >
                   {success}
                 </p>
               )}

@@ -45,7 +45,10 @@ function Register() {
       setPassword("");
       setConfirmPassword("");
     } catch (err) {
-      setError(err.message || "Não foi possível realizar o cadastro.");
+      console.error("Erro ao realizar cadastro:", err);
+      setError(
+        "Não foi possível realizar o cadastro. Verifique os dados informados e tente novamente.",
+      );
     } finally {
       setLoading(false);
     }
@@ -53,9 +56,13 @@ function Register() {
 
   return (
     <>
+      <a className="skip-link" href="#main-content">
+        Pular para o conteúdo
+      </a>
+
       <Header />
 
-      <main className="register">
+      <main id="main-content" tabIndex={-1} className="register">
         <section className="register__container">
           <div className="register__header">
             <span className="register__eyebrow">JUNTE-SE AO CINETRACK</span>
@@ -67,7 +74,11 @@ function Register() {
             </p>
           </div>
 
-          <form className="register__form" onSubmit={handleSubmit}>
+          <form
+            className="register__form"
+            onSubmit={handleSubmit}
+            aria-busy={loading}
+          >
             <div className="register__field">
               <label htmlFor="register-name">Nome</label>
 
@@ -118,6 +129,7 @@ function Register() {
                 placeholder="Crie uma senha"
                 autoComplete="new-password"
                 minLength={8}
+                maxLength={72}
                 value={password}
                 onChange={(event) => {
                   setPassword(event.target.value);
@@ -142,6 +154,7 @@ function Register() {
                 placeholder="Digite sua senha novamente"
                 autoComplete="new-password"
                 minLength={8}
+                maxLength={72}
                 value={confirmPassword}
                 onChange={(event) => {
                   setConfirmPassword(event.target.value);
@@ -153,13 +166,23 @@ function Register() {
             </div>
 
             {error && (
-              <p className="register__error" role="alert">
+              <p
+                className="register__error"
+                role="alert"
+                aria-live="assertive"
+                aria-atomic="true"
+              >
                 {error}
               </p>
             )}
 
             {success && (
-              <p className="register__success" role="status">
+              <p
+                className="register__success"
+                role="status"
+                aria-live="polite"
+                aria-atomic="true"
+              >
                 {success}
               </p>
             )}

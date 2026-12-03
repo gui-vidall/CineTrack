@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Header from "../components/layout/Header.jsx";
 import Footer from "../components/layout/Footer.jsx";
 import { useAuth } from "../contexts/useAuth.js";
@@ -37,6 +37,9 @@ function Profile() {
   const [stats, setStats] = useState(null);
   const [statsLoading, setStatsLoading] = useState(true);
   const [statsError, setStatsError] = useState("");
+
+  const [avatarError, setAvatarError] = useState(false);
+  const deactivationButtonRef = useRef(null);
 
   useEffect(() => {
     let active = true;
@@ -202,9 +205,13 @@ function Profile() {
 
   return (
     <>
+      <a className="skip-link" href="#main-content">
+        Pular para o conteúdo
+      </a>
+
       <Header />
 
-      <main className="profile-page">
+      <main id="main-content" tabIndex={-1} className="profile-page">
         <section className="profile-page__header">
           <span>SUA CONTA</span>
           <h1>Meu perfil</h1>
@@ -237,8 +244,15 @@ function Profile() {
 
             <section className="profile-page__content">
               <div className="profile-page__avatar">
-                {user.avatar_url ? (
-                  <img src={user.avatar_url} alt={`Avatar de ${user.nome}`} />
+                {user.avatar_url && !avatarError ? (
+                  <img
+                    src={user.avatar_url}
+                    alt={`Avatar de ${user.nome}`}
+                    width="110"
+                    height="110"
+                    decoding="async"
+                    onError={() => setAvatarError(true)}
+                  />
                 ) : (
                   <span>{user.nome?.charAt(0).toUpperCase()}</span>
                 )}
@@ -246,7 +260,11 @@ function Profile() {
 
               <div className="profile-page__info">
                 {editing ? (
-                  <form onSubmit={handleSubmit} className="profile-page__form">
+                  <form
+                    onSubmit={handleSubmit}
+                    className="profile-page__form"
+                    aria-busy={saving}
+                  >
                     <label htmlFor="profile-name">Nome</label>
                     <input
                       id="profile-name"
@@ -320,6 +338,7 @@ function Profile() {
                         setFeedback("");
                         setFeedbackError("");
                         setEditing(true);
+                        setAvatarError(false);
                       }}
                     >
                       Editar perfil
@@ -343,11 +362,7 @@ function Profile() {
                   {statsError}
                 </p>
               ) : stats ? (
-                <div
-                  className="profile-page__stats-grid"
-                  aria-live="polite"
-                  aria-busy={statsLoading}
-                >
+                <div className="profile-page__stats-grid" aria-live="polite">
                   <article className="profile-page__stat-card">
                     <span>AVALIAÇÕES</span>
                     <strong>{Number(stats.avaliacoes)}</strong>
@@ -401,10 +416,12 @@ function Profile() {
                 <form
                   className="profile-page__deactivation-form"
                   onSubmit={handleDeactivateAccount}
+                  aria-busy={deactivating}
                 >
-                  <p>
-                    Confirme sua identidade informando sua senha atual. Essa
-                    operação não poderá ser desfeita pela interface.
+                  <p role="status" aria-live="polite">
+                    {deactivating
+                      ? "Desativando sua conta. Aguarde..."
+                      : "Confirme sua identidade informando sua senha atual. Essa operação não poderá ser desfeita pela interface."}
                   </p>
 
                   <label htmlFor="deactivation-password">Senha atual</label>
@@ -425,7 +442,11 @@ function Profile() {
                   )}
 
                   <div className="profile-page__actions">
-                    <button type="submit" disabled={deactivating}>
+                    <button
+                      type="submit"
+                      disabled={deactivating}
+                      ref={deactivationButtonRef}
+                    >
                       {deactivating
                         ? "Desativando..."
                         : "Confirmar desativação"}
@@ -437,6 +458,7 @@ function Profile() {
                         setShowDeactivation(false);
                         setCurrentPassword("");
                         setDeactivationError("");
+                        deactivationButtonRef.current?.focus();
                       }}
                       disabled={deactivating}
                     >

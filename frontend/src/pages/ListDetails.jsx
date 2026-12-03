@@ -119,7 +119,8 @@ function ListDetails() {
         );
       }
     } catch (err) {
-      setActionError(err.message || "Não foi possível adicionar o filme.");
+      console.error("Erro ao adicionar filme à lista:", err);
+      setActionError("Não foi possível adicionar o filme. Tente novamente.");
     } finally {
       setAddingMovieId(null);
     }
@@ -144,7 +145,8 @@ function ListDetails() {
         );
       }
     } catch (err) {
-      setActionError(err.message || "Não foi possível remover o filme.");
+      console.error("Erro ao remover filme da lista:", err);
+      setActionError("Não foi possível remover o filme. Tente novamente.");
     } finally {
       setRemovingMovieId(null);
     }
@@ -152,16 +154,22 @@ function ListDetails() {
 
   return (
     <>
+      <a className="skip-link" href="#main-content">
+        Pular para o conteúdo
+      </a>
+
       <Header />
 
-      <main className="list-details">
+      <main id="main-content" tabIndex={-1} className="list-details">
         <section className="list-details__container">
           <Link to="/listas" className="list-details__back">
             ← Voltar para minhas listas
           </Link>
 
           {loading && (
-            <p className="list-details__feedback">Carregando lista...</p>
+            <p className="list-details__feedback" role="status">
+              Carregando lista...
+            </p>
           )}
 
           {error && (
@@ -190,6 +198,8 @@ function ListDetails() {
                     type="button"
                     className="list-details__add-button"
                     onClick={handleShowCatalog}
+                    aria-expanded={showCatalog}
+                    aria-controls="list-details-catalog"
                   >
                     {showCatalog ? "Fechar catálogo" : "+ Adicionar filmes"}
                   </button>
@@ -197,26 +207,33 @@ function ListDetails() {
               </header>
 
               {showCatalog && (
-                <section className="list-details__catalog">
+                <section
+                  className="list-details__catalog"
+                  id="list-details-catalog"
+                >
                   <div className="list-details__catalog-header">
                     <h2>Adicionar filmes</h2>
                     <p>Escolha os filmes que deseja incluir nesta coleção.</p>
                   </div>
 
                   {loadingCatalog && (
-                    <p className="list-details__feedback">
+                    <p className="list-details__feedback" role="status">
                       Carregando catálogo...
                     </p>
                   )}
 
                   {!loadingCatalog && availableMovies.length === 0 && (
-                    <p className="list-details__feedback">
+                    <p className="list-details__feedback" role="status">
                       Nenhum filme disponível no catálogo.
                     </p>
                   )}
 
                   {!loadingCatalog && availableMovies.length > 0 && (
-                    <div className="list-details__catalog-grid">
+                    <div
+                      className="list-details__catalog-grid"
+                      aria-live="polite"
+                      aria-busy={loadingCatalog}
+                    >
                       {availableMovies.map((movie) => {
                         const alreadyAdded = movies.some(
                           (item) => String(item.id) === String(movie.id),
@@ -231,6 +248,10 @@ function ListDetails() {
                               <img
                                 src={movie.poster_url}
                                 alt={`Pôster de ${movie.titulo}`}
+                                width="400"
+                                height="600"
+                                loading="lazy"
+                                decoding="async"
                               />
                             ) : (
                               <div className="list-details__poster-placeholder">
@@ -242,9 +263,7 @@ function ListDetails() {
 
                             <button
                               type="button"
-                              disabled={
-                                alreadyAdded || addingMovieId === movie.id
-                              }
+                              disabled={alreadyAdded || addingMovieId !== null}
                               onClick={() => handleAddMovie(movie)}
                             >
                               {alreadyAdded
@@ -274,12 +293,12 @@ function ListDetails() {
               )}
 
               {movies.length === 0 ? (
-                <div className="list-details__empty">
+                <div className="list-details__empty" role="status">
                   <h2>Sua lista ainda está vazia.</h2>
                   <p>Adicione filmes para começar a construir sua coleção.</p>
                 </div>
               ) : (
-                <div className="list-details__grid">
+                <div className="list-details__grid" aria-live="polite">
                   {movies.map((movie) => (
                     <article className="list-details__movie" key={movie.id}>
                       <Link to={`/filmes/${movie.id}`}>
@@ -287,6 +306,10 @@ function ListDetails() {
                           <img
                             src={movie.poster_url}
                             alt={`Pôster de ${movie.titulo}`}
+                            width="400"
+                            height="600"
+                            loading="lazy"
+                            decoding="async"
                           />
                         ) : (
                           <div className="list-details__poster-placeholder">
@@ -306,7 +329,7 @@ function ListDetails() {
                       <button
                         type="button"
                         className="list-details__remove-button"
-                        disabled={removingMovieId === movie.id}
+                        disabled={removingMovieId !== null}
                         onClick={() => handleRemoveMovie(movie)}
                       >
                         {removingMovieId === movie.id

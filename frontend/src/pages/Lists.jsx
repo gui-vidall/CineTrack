@@ -48,9 +48,6 @@ function Lists() {
         if (active) {
           setError("Não foi possível carregar suas listas. Tente novamente.");
         }
-        // if (active) {
-        //   setError(err.message || "Não foi possível carregar suas listas.");
-        // }
       } finally {
         if (active) {
           setLoading(false);
@@ -192,9 +189,13 @@ function Lists() {
 
   return (
     <>
+      <a className="skip-link" href="#main-content">
+        Pular para o conteúdo
+      </a>
+
       <Header />
 
-      <main className="lists">
+      <main id="main-content" tabIndex={-1} className="lists">
         <section className="lists__container">
           <div className="lists__header">
             <span className="lists__eyebrow">SUA COLEÇÃO PESSOAL</span>
@@ -205,7 +206,11 @@ function Lists() {
             </p>
           </div>
 
-          <form className="lists__form" onSubmit={handleCreateList}>
+          <form
+            className="lists__form"
+            onSubmit={handleCreateList}
+            aria-busy={creating}
+          >
             <h2 className="lists__form-title">Criar nova lista</h2>
 
             <div className="lists__field">
@@ -238,16 +243,16 @@ function Lists() {
               </p>
             )}
 
-            {successMessage && (
-              <p className="lists__success" role="status">
-                {successMessage}
-              </p>
-            )}
-
             <button type="submit" disabled={creating}>
               {creating ? "Criando..." : "Criar lista"}
             </button>
           </form>
+
+          {successMessage && (
+            <p className="lists__success" role="status">
+              {successMessage}
+            </p>
+          )}
 
           {deleteError && (
             <p className="lists__error" role="alert">
@@ -256,7 +261,9 @@ function Lists() {
           )}
 
           {loading && (
-            <p className="lists__feedback">Carregando suas listas...</p>
+            <p className="lists__feedback" role="status">
+              Carregando suas listas...
+            </p>
           )}
 
           {error && (
@@ -266,7 +273,7 @@ function Lists() {
           )}
 
           {!loading && !error && lists.length === 0 && (
-            <div className="lists__empty">
+            <div className="lists__empty" role="status">
               <h2>Nenhuma lista por enquanto.</h2>
               <p>
                 Suas coleções pessoais aparecerão aqui quando você criar sua
@@ -276,11 +283,14 @@ function Lists() {
           )}
 
           {!loading && !error && lists.length > 0 && (
-            <div className="lists__grid">
+            <div className="lists__grid" aria-live="polite">
               {lists.map((list) => (
                 <article className="lists__card" key={list.id}>
                   {editingId === list.id ? (
-                    <form onSubmit={(event) => handleUpdateList(event, list)}>
+                    <form
+                      onSubmit={(event) => handleUpdateList(event, list)}
+                      aria-busy={updating}
+                    >
                       <h2 className="lists__card-title">Editar lista</h2>
 
                       <div className="lists__field">

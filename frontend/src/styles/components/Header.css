@@ -46,6 +46,10 @@
   color: var(--color-accent);
 }
 
+.header__link.active {
+  color: var(--color-accent);
+}
+
 /* Ações */
 
 .header__actions {
@@ -59,6 +63,12 @@
 .header__user {
   font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.header__user:hover {
+  color: var(--color-accent);
 }
 
 .header__logout {
@@ -174,6 +184,12 @@
     padding: 0 var(--space-4);
   }
 
+  .header__link,
+  .header__login {
+    display: block;
+    padding: var(--space-2) 0;
+  }
+
   .header__menu-button {
     display: flex;
   }
@@ -226,10 +242,12 @@
 
 @media (prefers-reduced-motion: reduce) {
   .header__link,
+  .header__user,
   .header__logout,
   .header__login,
   .header__register,
   .header__menu-button span {
     transition: none;
+    animation: none;
   }
 }

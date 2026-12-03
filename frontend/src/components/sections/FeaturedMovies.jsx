@@ -86,17 +86,21 @@ function FeaturedMovies() {
         </Link>
       </div>
 
-      <div className="featured-movies__grid">
+      <div
+        className="featured-movies__grid"
+        aria-live="polite"
+        aria-busy={loading}
+      >
         {loading ? (
-          <p>Carregando filmes...</p>
+          <p role="status">Carregando filmes...</p>
         ) : error ? (
-          <p>{error}</p>
+          <p role="alert">{error}</p>
         ) : featuredMovies.length > 0 ? (
           featuredMovies.map((movie) => (
             <MovieCard key={movie.id} movie={movie} />
           ))
         ) : (
-          <p>Nenhum filme em destaque no momento.</p>
+          <p role="status">Nenhum filme em destaque no momento.</p>
         )}
       </div>
     </section>

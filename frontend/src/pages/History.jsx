@@ -85,9 +85,13 @@ function History() {
 
   return (
     <>
+      <a className="skip-link" href="#main-content">
+        Pular para o conteúdo
+      </a>
+
       <Header />
 
-      <main className="history">
+      <main id="main-content" tabIndex={-1} className="history">
         <section className="history__container">
           <header className="history__header">
             <span className="history__eyebrow">
@@ -125,7 +129,7 @@ function History() {
           )}
 
           {!loading && !error && history.length === 0 && (
-            <div className="history__empty">
+            <div className="history__empty" role="status">
               <h2>Nenhum filme registrado ainda.</h2>
               <p>
                 Quando você registrar um filme como assistido, ele aparecerá
@@ -139,7 +143,7 @@ function History() {
             <div
               className="history__grid"
               aria-live="polite"
-              aria-busy={loading}
+              aria-busy={removingMovieId !== null}
             >
               {history.map((movie) => (
                 <article className="history__card" key={movie.id}>
@@ -149,6 +153,10 @@ function History() {
                         className="history__poster"
                         src={movie.poster_url}
                         alt={`Pôster de ${movie.titulo}`}
+                        width="400"
+                        height="600"
+                        loading="lazy"
+                        decoding="async"
                         onError={(event) => {
                           event.currentTarget.onerror = null;
                           event.currentTarget.src =
@@ -178,7 +186,7 @@ function History() {
                     <button
                       type="button"
                       className="history__remove-button"
-                      disabled={removingMovieId === movie.filme_id}
+                      disabled={removingMovieId !== null}
                       onClick={() => handleRemove(movie)}
                     >
                       {removingMovieId === movie.filme_id

@@ -61,7 +61,7 @@
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  font-family: var(--font-secondary);
+  font-family: var(--font-primary);
   font-size: var(--font-size-sm);
   transition: border-color 0.2s ease;
 }
@@ -70,8 +70,7 @@
   color: var(--color-text-secondary);
 }
 
-.movies__search input:focus {
-  outline: none;
+.movies__search input:focus-visible {
   border-color: var(--color-focus);
 }
 
@@ -86,6 +85,7 @@
   justify-content: space-between;
   gap: var(--space-3);
   margin-bottom: var(--space-5);
+  flex-wrap: wrap;
 }
 
 .movies__catalog-header h2 {
@@ -183,4 +183,11 @@
   .movies__filters {
     grid-template-columns: 1fr;
   }
+}
+
+.movies__filter select:disabled,
+.movies__sort select:disabled,
+.movies__search input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }

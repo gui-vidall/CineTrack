@@ -4,6 +4,16 @@ if (!API_URL) {
   throw new Error("A variável de ambiente VITE_API_URL não foi configurada.");
 }
 
+// Erro personalizado para preservar informações da resposta HTTP
+class ApiError extends Error {
+  constructor(message, status, data) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.data = data;
+  }
+}
+
 // Função centralizada para requisições HTTP
 async function apiFetch(endpoint, options = {}) {
   const response = await fetch(`${API_URL}${endpoint}`, {
@@ -14,19 +24,37 @@ async function apiFetch(endpoint, options = {}) {
     },
   });
 
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => null);
-
-    throw new Error(
-      errorData?.message || "Ocorreu um erro na comunicação com o servidor.",
-    );
-  }
-
+  // Respostas sem conteúdo
   if (response.status === 204) {
     return null;
   }
 
-  return response.json();
+  // Lê o corpo uma única vez e tenta interpretar como JSON
+  const responseText = await response.text();
+
+  let responseData = null;
+
+  if (responseText) {
+    try {
+      responseData = JSON.parse(responseText);
+    } catch {
+      responseData = responseText;
+    }
+  }
+
+  // Tratamento de erros HTTP
+  if (!response.ok) {
+    const message =
+      typeof responseData === "object" &&
+      responseData !== null &&
+      typeof responseData.message === "string"
+        ? responseData.message
+        : "Ocorreu um erro na comunicação com o servidor.";
+
+    throw new ApiError(message, response.status, responseData);
+  }
+
+  return responseData;
 }
 
 // Serviços de filmes
@@ -362,6 +390,28 @@ export function createAdminDirector(directorData, token) {
   });
 }
 
+// Atualizar diretor
+export function updateAdminDirector(id, directorData, token) {
+  return apiFetch(`/admin/diretores/${id}`, {
+    method: "PUT",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(directorData),
+  });
+}
+
+// Alterar status de um diretor
+export function updateAdminDirectorStatus(id, ativo, token) {
+  return apiFetch(`/admin/diretores/${id}/status`, {
+    method: "PATCH",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ ativo }),
+  });
+}
+
 // Cadastrar gênero
 export function createAdminGenre(genreData, token) {
   return apiFetch("/admin/generos", {
@@ -369,6 +419,15 @@ export function createAdminGenre(genreData, token) {
     headers: {
       Authorization: `Bearer ${token}`,
     },
+    body: JSON.stringify(genreData),
+  });
+}
+
+// Atualizar gênero
+export function updateAdminGenre(id, genreData, token) {
+  return apiFetch(`/admin/generos/${id}`, {
+    method: "PUT",
+    headers: { Authorization: `Bearer ${token}` },
     body: JSON.stringify(genreData),
   });
 }

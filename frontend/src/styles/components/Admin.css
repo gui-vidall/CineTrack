@@ -37,7 +37,9 @@
 .admin__tabs {
   display: flex;
   gap: var(--space-5);
+  overflow-x: auto;
   border-bottom: 1px solid var(--color-border);
+  scrollbar-width: thin;
 }
 
 .admin__tab {
@@ -46,7 +48,7 @@
   background: transparent;
   border: none;
   border-bottom: 2px solid transparent;
-  font-family: var(--font-secondary);
+  font-family: var(--font-primary);
   font-size: var(--font-size-sm);
   cursor: pointer;
   transition:
@@ -90,6 +92,7 @@
   }
 
   .admin__tab {
+    flex-shrink: 0;
     font-size: var(--font-size-xs);
   }
 }
@@ -120,6 +123,13 @@
   width: 100%;
   overflow-x: auto;
   border: 1px solid var(--color-border);
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+
+.admin__table-wrapper:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
 }
 
 .admin__table {
@@ -178,7 +188,9 @@
 }
 
 .admin__error {
+  margin: var(--space-3) 0;
   color: var(--color-error);
+  line-height: var(--line-height-relaxed);
 }
 
 @media (max-width: 640px) {
@@ -196,7 +208,7 @@
 .admin__cancel-button {
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--color-accent);
-  font-family: var(--font-secondary);
+  font-family: var(--font-primary);
   font-size: var(--font-size-sm);
   cursor: pointer;
   transition: opacity 0.2s ease;
@@ -218,13 +230,9 @@
   opacity: 0.8;
 }
 
-.admin__action-button:disabled,
-.admin__cancel-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
 .admin__form {
+  width: 100%;
+  min-width: 0;
   margin-bottom: var(--space-6);
   padding: var(--space-5);
   border: 1px solid var(--color-border);
@@ -266,6 +274,8 @@
   border: 1px solid var(--color-border);
   border-radius: 0;
   font: inherit;
+  box-sizing: border-box;
+  min-width: 0;
 }
 
 .admin__field input:focus,
@@ -306,8 +316,9 @@
 }
 
 .admin__success {
-  margin-bottom: var(--space-4);
+  margin: var(--space-3) 0 var(--space-4);
   color: var(--color-accent);
+  line-height: var(--line-height-relaxed);
 }
 
 @media (max-width: 640px) {
@@ -333,7 +344,7 @@
   color: var(--color-accent);
   background: transparent;
   border: 1px solid var(--color-border);
-  font-family: var(--font-secondary);
+  font-family: var(--font-primary);
   font-size: var(--font-size-xs);
   cursor: pointer;
   transition:
@@ -357,7 +368,7 @@
   padding: var(--space-2) var(--space-3);
   background: transparent;
   border: 1px solid var(--color-border);
-  font-family: var(--font-secondary);
+  font-family: var(--font-primary);
   font-size: var(--font-size-xs);
   cursor: pointer;
   transition:
@@ -376,4 +387,58 @@
 .admin__status-button:hover {
   border-color: var(--color-accent);
   opacity: 0.8;
+}
+
+.admin button:focus-visible,
+.admin a:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.admin__field input:focus-visible,
+.admin__field select:focus-visible,
+.admin__field textarea:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.admin__action-button:disabled,
+.admin__cancel-button:disabled,
+.admin__edit-button:disabled,
+.admin__status-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.admin__action-button:disabled:hover,
+.admin__cancel-button:disabled:hover,
+.admin__edit-button:disabled:hover,
+.admin__status-button:disabled:hover {
+  opacity: 0.5;
+}
+
+.admin__workspace [role="status"] {
+  margin: var(--space-4) 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-relaxed);
+}
+
+.admin__field input,
+.admin__field select,
+.admin__field textarea {
+  transition:
+    border-color 0.2s ease,
+    outline-color 0.2s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin *,
+  .admin *::before,
+  .admin *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import { useAuth } from "../../contexts/useAuth.js";
 import "../../styles/components/Header.css";
 
@@ -10,6 +10,7 @@ function Header() {
   const menuOpen = menuOpenPath === location.pathname;
   const headerRef = useRef(null);
   const menuButtonRef = useRef(null);
+  const menuRef = useRef(null);
 
   const { user, isAuthenticated, logout } = useAuth();
 
@@ -55,14 +56,18 @@ function Header() {
 
     function handleClickOutside(event) {
       if (headerRef.current && !headerRef.current.contains(event.target)) {
-        closeMenu();
+        const focusIsInsideMenu = menuRef.current?.contains(
+          document.activeElement,
+        );
+
+        closeMenu({ returnFocus: focusIsInsideMenu });
       }
     }
 
-    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("click", handleClickOutside);
 
     return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("click", handleClickOutside);
     };
   }, [menuOpen]);
 
@@ -80,43 +85,48 @@ function Header() {
       <div
         className={`header__menu ${menuOpen ? "header__menu--open" : ""}`}
         id="mobile-navigation"
+        ref={menuRef}
       >
         <nav className="header__nav" aria-label="Navegação principal">
-          <Link className="header__link" to="/" onClick={closeMenu}>
+          <NavLink className="header__link" to="/" end onClick={closeMenu}>
             Início
-          </Link>
+          </NavLink>
 
-          <Link className="header__link" to="/filmes" onClick={closeMenu}>
+          <NavLink className="header__link" to="/filmes" onClick={closeMenu}>
             Filmes
-          </Link>
+          </NavLink>
 
           {isAdmin && (
-            <Link className="header__link" to="/admin" onClick={closeMenu}>
+            <NavLink className="header__link" to="/admin" onClick={closeMenu}>
               Administração
-            </Link>
+            </NavLink>
           )}
 
           {isAuthenticated && (
             <>
-              <Link className="header__link" to="/listas" onClick={closeMenu}>
+              <NavLink
+                className="header__link"
+                to="/listas"
+                onClick={closeMenu}
+              >
                 Minhas listas
-              </Link>
+              </NavLink>
 
-              <Link
+              <NavLink
                 className="header__link"
                 to="/historico"
                 onClick={closeMenu}
               >
                 Histórico
-              </Link>
+              </NavLink>
 
-              <Link
+              <NavLink
                 className="header__link"
                 to="/favoritos"
                 onClick={closeMenu}
               >
                 Favoritos
-              </Link>
+              </NavLink>
             </>
           )}
         </nav>
@@ -124,7 +134,14 @@ function Header() {
         <div className="header__actions">
           {isAuthenticated ? (
             <>
-              <span className="header__user">Olá, {user.nome}</span>
+              <Link
+                className="header__user"
+                to="/perfil"
+                onClick={closeMenu}
+                aria-label={`Acessar perfil de ${user.nome}`}
+              >
+                Olá, {user.nome}
+              </Link>
 
               <button
                 className="header__logout"

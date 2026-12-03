@@ -42,13 +42,15 @@ export function AuthProvider({ children }) {
           setUser(response.usuario);
           localStorage.setItem("user", JSON.stringify(response.usuario));
         }
-      } catch {
-        if (active) {
+      } catch (error) {
+        if (active && error.status === 401) {
           localStorage.removeItem("token");
           localStorage.removeItem("user");
 
           setToken(null);
           setUser(null);
+        } else if (active) {
+          console.error("Não foi possível validar a sessão:", error);
         }
       } finally {
         if (active) {

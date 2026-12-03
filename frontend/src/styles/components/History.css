@@ -114,7 +114,7 @@
   transition: 0.2s ease;
 }
 
-.history__remove-button:hover {
+.history__remove-button:hover:not(:disabled) {
   border-color: #e57373;
   color: #e57373;
 }

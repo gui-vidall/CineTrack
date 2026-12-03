@@ -153,13 +153,18 @@ p {
   border-radius: var(--radius-sm);
 }
 
-.skip-link:focus {
+.skip-link:focus-visible {
   top: var(--space-4);
 }
 
 img {
   display: block;
   max-width: 100%;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
 }
 
 @media (max-width: 480px) {
@@ -177,8 +182,7 @@ img {
   *::before,
   *::after {
     scroll-behavior: auto !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    animation: none !important;
+    transition: none !important;
   }
 }

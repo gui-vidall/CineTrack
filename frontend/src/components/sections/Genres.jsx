@@ -53,7 +53,7 @@ function Genres() {
 
       <div className="genres__grid" aria-live="polite" aria-busy={loading}>
         {loading ? (
-          <p>Carregando gêneros...</p>
+          <p role="status">Carregando gêneros...</p>
         ) : error ? (
           <p role="alert">
             Não foi possível carregar os gêneros. Tente novamente mais tarde.
@@ -69,7 +69,7 @@ function Genres() {
             </Link>
           ))
         ) : (
-          <p>Nenhum gênero disponível no momento.</p>
+          <p role="status">Nenhum gênero disponível no momento.</p>
         )}
       </div>
     </section>

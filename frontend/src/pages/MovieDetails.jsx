@@ -10,6 +10,7 @@ import {
   submitMovieRating,
   getHistory,
   addToHistory,
+  removeFromHistory,
   getFavorites,
   addFavorite,
   removeFavorite,
@@ -28,11 +29,13 @@ function MovieDetails() {
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historySubmitting, setHistorySubmitting] = useState(false);
   const [historyFeedback, setHistoryFeedback] = useState("");
+  const [historyFeedbackType, setHistoryFeedbackType] = useState("status");
 
   const [isFavorite, setIsFavorite] = useState(false);
   const [favoritesLoading, setFavoritesLoading] = useState(false);
   const [favoritesSubmitting, setFavoritesSubmitting] = useState(false);
   const [favoritesFeedback, setFavoritesFeedback] = useState("");
+  const [favoritesFeedbackType, setFavoritesFeedbackType] = useState("status");
 
   const [rating, setRating] = useState("");
   const [comentario, setComentario] = useState("");
@@ -44,6 +47,7 @@ function MovieDetails() {
   const [error, setError] = useState("");
   const [reviewsError, setReviewsError] = useState("");
   const [feedback, setFeedback] = useState("");
+  const [feedbackType, setFeedbackType] = useState("status");
 
   useEffect(() => {
     let cancelled = false;
@@ -167,6 +171,7 @@ function MovieDetails() {
 
     async function fetchHistory() {
       setIsWatched(false);
+      setHistoryFeedbackType("alert");
       setHistoryFeedback("");
       setHistoryLoading(false);
 
@@ -211,6 +216,7 @@ function MovieDetails() {
 
     async function fetchFavorites() {
       setIsFavorite(false);
+      setFavoritesFeedbackType("alert");
       setFavoritesFeedback("");
       setFavoritesLoading(false);
 
@@ -254,13 +260,35 @@ function MovieDetails() {
     try {
       setHistorySubmitting(true);
       setHistoryFeedback("");
+      setHistoryFeedbackType("status");
 
       await addToHistory(id, token);
 
       setIsWatched(true);
       setHistoryFeedback("Filme registrado no seu histórico com sucesso.");
     } catch (err) {
+      setHistoryFeedbackType("alert");
       setHistoryFeedback(err.message || "Não foi possível registrar o filme.");
+    } finally {
+      setHistorySubmitting(false);
+    }
+  }
+
+  async function handleRemoveFromHistory() {
+    try {
+      setHistorySubmitting(true);
+      setHistoryFeedback("");
+      setHistoryFeedbackType("status");
+
+      await removeFromHistory(id, token);
+
+      setIsWatched(false);
+      setHistoryFeedback("Registro removido do seu histórico com sucesso.");
+    } catch (err) {
+      setHistoryFeedbackType("alert");
+      setHistoryFeedback(
+        err.message || "Não foi possível remover o registro do histórico.",
+      );
     } finally {
       setHistorySubmitting(false);
     }
@@ -270,6 +298,7 @@ function MovieDetails() {
     try {
       setFavoritesSubmitting(true);
       setFavoritesFeedback("");
+      setFavoritesFeedbackType("status");
 
       if (isFavorite) {
         await removeFavorite(id, token);
@@ -281,6 +310,7 @@ function MovieDetails() {
         setFavoritesFeedback("Filme adicionado aos seus favoritos.");
       }
     } catch (err) {
+      setFavoritesFeedbackType("alert");
       setFavoritesFeedback(
         err.message || "Não foi possível atualizar seus favoritos.",
       );
@@ -293,6 +323,7 @@ function MovieDetails() {
     event.preventDefault();
 
     if (!rating) {
+      setFeedbackType("alert");
       setFeedback("Selecione uma nota antes de enviar.");
       return;
     }
@@ -300,6 +331,7 @@ function MovieDetails() {
     try {
       setSubmitting(true);
       setFeedback("");
+      setFeedbackType("status");
 
       await submitMovieRating(
         {
@@ -310,6 +342,7 @@ function MovieDetails() {
         token,
       );
     } catch (err) {
+      setFeedbackType("alert");
       setFeedback(err.message || "Não foi possível salvar sua avaliação.");
       setSubmitting(false);
       return;
@@ -365,19 +398,23 @@ function MovieDetails() {
 
   return (
     <>
+      <a className="skip-link" href="#main-content">
+        Pular para o conteúdo
+      </a>
+
       <Header />
 
-      <main className="movie-details">
+      <main id="main-content" tabIndex={-1} className="movie-details">
         <Link to="/filmes" className="movie-details__back">
           ← Voltar ao catálogo
         </Link>
 
         {loading ? (
-          <p>Carregando detalhes do filme...</p>
+          <p role="status">Carregando detalhes do filme...</p>
         ) : error ? (
           <>
             <h1>Não foi possível carregar o filme</h1>
-            <p>{error}</p>
+            <p role="alert">{error}</p>
           </>
         ) : movie ? (
           <>
@@ -389,6 +426,11 @@ function MovieDetails() {
                     "https://placehold.co/400x600/1e2024/f1ede5?text=Imagem+indisponivel"
                   }
                   alt={`Pôster de ${movie.title}`}
+                  width="400"
+                  height="600"
+                  loading="eager"
+                  fetchPriority="high"
+                  decoding="async"
                   onError={(event) => {
                     event.currentTarget.onerror = null;
                     event.currentTarget.src =
@@ -421,20 +463,25 @@ function MovieDetails() {
                     <>
                       <button
                         type="button"
-                        onClick={handleMarkAsWatched}
+                        onClick={
+                          isWatched
+                            ? handleRemoveFromHistory
+                            : handleMarkAsWatched
+                        }
                         disabled={historyLoading || historySubmitting}
+                        aria-busy={historyLoading || historySubmitting}
                       >
                         {historyLoading
                           ? "Verificando histórico..."
                           : historySubmitting
-                            ? "Registrando..."
+                            ? "Atualizando..."
                             : isWatched
-                              ? "Assistido ✓ — Registrar novamente"
+                              ? "Desfazer registro"
                               : "Marcar como assistido"}
                       </button>
 
                       {historyFeedback && (
-                        <p role="status">{historyFeedback}</p>
+                        <p role={historyFeedbackType}>{historyFeedback}</p>
                       )}
                     </>
                   ) : (
@@ -452,6 +499,7 @@ function MovieDetails() {
                         type="button"
                         onClick={handleToggleFavorite}
                         disabled={favoritesLoading || favoritesSubmitting}
+                        aria-busy={favoritesLoading || favoritesSubmitting}
                       >
                         {favoritesLoading
                           ? "Verificando favoritos..."
@@ -463,7 +511,7 @@ function MovieDetails() {
                       </button>
 
                       {favoritesFeedback && (
-                        <p role="status">{favoritesFeedback}</p>
+                        <p role={favoritesFeedbackType}>{favoritesFeedback}</p>
                       )}
                     </>
                   ) : (
@@ -495,38 +543,43 @@ function MovieDetails() {
             <section className="movie-details__reviews">
               <h2>Avaliações dos usuários</h2>
 
-              {reviewsLoading ? (
-                <p>Carregando avaliações...</p>
-              ) : reviewsError ? (
-                <p className="movie-details__feedback--error" role="alert">
-                  Não foi possível carregar as avaliações. Tente novamente mais
-                  tarde.
-                </p>
-              ) : reviews.length === 0 ? (
-                <p className="movie-details__empty">
-                  Este filme ainda não possui avaliações.
-                </p>
-              ) : (
-                <div className="movie-details__reviews-list">
-                  {reviews.map((review) => (
-                    <article className="movie-details__review" key={review.id}>
-                      <div className="movie-details__review-header">
-                        <h3>{review.usuario_nome}</h3>
-                        <span>★ {Number(review.nota).toFixed(1)}</span>
-                      </div>
+              <div aria-live="polite" aria-busy={reviewsLoading}>
+                {reviewsLoading ? (
+                  <p role="status">Carregando avaliações...</p>
+                ) : reviewsError ? (
+                  <p className="movie-details__feedback--error" role="alert">
+                    Não foi possível carregar as avaliações. Tente novamente
+                    mais tarde.
+                  </p>
+                ) : reviews.length === 0 ? (
+                  <p className="movie-details__empty" role="status">
+                    Este filme ainda não possui avaliações.
+                  </p>
+                ) : (
+                  <div className="movie-details__reviews-list">
+                    {reviews.map((review) => (
+                      <article
+                        className="movie-details__review"
+                        key={review.id}
+                      >
+                        <div className="movie-details__review-header">
+                          <h3>{review.usuario_nome}</h3>
+                          <span>★ {Number(review.nota).toFixed(1)}</span>
+                        </div>
 
-                      <p>
-                        {review.comentario ||
-                          "Este usuário não deixou um comentário."}
-                      </p>
+                        <p>
+                          {review.comentario ||
+                            "Este usuário não deixou um comentário."}
+                        </p>
 
-                      <time dateTime={review.atualizado_em}>
-                        {formatDate(review.atualizado_em)}
-                      </time>
-                    </article>
-                  ))}
-                </div>
-              )}
+                        <time dateTime={review.atualizado_em}>
+                          {formatDate(review.atualizado_em)}
+                        </time>
+                      </article>
+                    ))}
+                  </div>
+                )}
+              </div>
             </section>
 
             <section className="movie-details__rating-form">
@@ -563,7 +616,11 @@ function MovieDetails() {
                     placeholder="Compartilhe sua opinião sobre o filme..."
                   />
 
-                  <button type="submit" disabled={submitting}>
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    aria-busy={submitting}
+                  >
                     {submitting
                       ? "Salvando..."
                       : myRating
@@ -572,7 +629,7 @@ function MovieDetails() {
                   </button>
 
                   {feedback && (
-                    <p className="movie-details__feedback" role="status">
+                    <p className="movie-details__feedback" role={feedbackType}>
                       {feedback}
                     </p>
                   )}

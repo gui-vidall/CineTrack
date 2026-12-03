@@ -9,8 +9,9 @@ import "../styles/components/Movies.css";
 function Movies() {
   const [movies, setMovies] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState(null);
   const [genres, setGenres] = useState([]);
+  const [genresError, setGenresError] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
 
   useEffect(() => {
@@ -71,6 +72,10 @@ function Movies() {
         }
       } catch (error) {
         console.error("Erro ao buscar gêneros:", error);
+
+        if (active) {
+          setGenresError(true);
+        }
       }
     }
 
@@ -80,6 +85,27 @@ function Movies() {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    const genreParam = searchParams.get("genero");
+
+    if (!genreParam || genres.length === 0 || genresError) {
+      return;
+    }
+
+    const genreExists = genres.some((genre) => genre.nome === genreParam);
+
+    if (!genreExists) {
+      setSearchParams(
+        (params) => {
+          const nextParams = new URLSearchParams(params);
+          nextParams.delete("genero");
+          return nextParams;
+        },
+        { replace: true },
+      );
+    }
+  }, [genres, genresError, searchParams, setSearchParams]);
 
   const [searchTerm, setSearchTerm] = useState("");
   const selectedGenre = searchParams.get("genero") || "Todos";
@@ -101,10 +127,12 @@ function Movies() {
   }
 
   const [sortBy, setSortBy] = useState("title");
+  const normalizedSearchTerm = searchTerm.trim().toLocaleLowerCase("pt-BR");
+
   const filteredMovies = movies.filter((movie) => {
     const matchesSearch = movie.title
-      .toLowerCase()
-      .includes(searchTerm.toLowerCase());
+      .toLocaleLowerCase("pt-BR")
+      .includes(normalizedSearchTerm);
 
     const matchesGenre =
       selectedGenre === "Todos" || movie.genres.includes(selectedGenre);
@@ -113,7 +141,9 @@ function Movies() {
   });
   const sortedMovies = [...filteredMovies].sort((a, b) => {
     if (sortBy === "title") {
-      return a.title.localeCompare(b.title);
+      return a.title.localeCompare(b.title, "pt-BR", {
+        sensitivity: "base",
+      });
     }
 
     if (sortBy === "rating") {
@@ -129,9 +159,13 @@ function Movies() {
 
   return (
     <>
+      <a className="skip-link" href="#main-content">
+        Pular para o conteúdo
+      </a>
+
       <Header />
 
-      <main className="movies">
+      <main id="main-content" tabIndex={-1} className="movies">
         <section className="movies__intro">
           <span className="movies__eyebrow">EXPLORE O CINEMA</span>
 
@@ -149,7 +183,6 @@ function Movies() {
             <input
               type="search"
               id="movie-search"
-              aria-label="Buscar filmes pelo título"
               placeholder="Digite o título de um filme..."
               value={searchTerm}
               onChange={(event) => setSearchTerm(event.target.value)}
@@ -164,6 +197,7 @@ function Movies() {
                 id="genre-filter"
                 value={selectedGenre}
                 onChange={handleGenreChange}
+                disabled={genresError}
               >
                 <option value="Todos">Todos os gêneros</option>
 
@@ -172,6 +206,12 @@ function Movies() {
                     {genre.nome}
                   </option>
                 ))}
+
+                {genresError && (
+                  <option value="" disabled>
+                    Não foi possível carregar os gêneros
+                  </option>
+                )}
               </select>
             </div>
 
@@ -192,16 +232,22 @@ function Movies() {
 
           <div className="movies__catalog-header">
             <h2>Todos os filmes</h2>
-            <span>
+            <span role="status" aria-live="polite" aria-atomic="true">
               {loading
                 ? "Carregando..."
-                : `${sortedMovies.length} filmes encontrados`}
+                : `${sortedMovies.length} ${
+                    sortedMovies.length === 1
+                      ? "filme encontrado"
+                      : "filmes encontrados"
+                  }`}
             </span>
           </div>
 
           <div className="movies__grid" aria-live="polite" aria-busy={loading}>
             {loading ? (
-              <p className="movies__empty">Carregando filmes...</p>
+              <p className="movies__empty" role="status">
+                Carregando filmes...
+              </p>
             ) : error ? (
               <p className="movies__empty" role="alert">
                 Não foi possível carregar os filmes. Tente novamente mais tarde.
@@ -211,7 +257,9 @@ function Movies() {
                 <MovieCard key={movie.id} movie={movie} />
               ))
             ) : (
-              <p className="movies__empty">Nenhum filme encontrado.</p>
+              <p className="movies__empty" role="status">
+                Nenhum filme encontrado.
+              </p>
             )}
           </div>
         </section>

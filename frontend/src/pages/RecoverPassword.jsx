@@ -24,7 +24,10 @@ function RecoverPassword() {
       setMessage(response.message);
       setEmail("");
     } catch (err) {
-      setError(err.message || "Não foi possível processar sua solicitação.");
+      console.error("Erro ao solicitar recuperação de senha:", err);
+      setError(
+        "Não foi possível processar sua solicitação. Verifique seu e-mail e tente novamente.",
+      );
     } finally {
       setLoading(false);
     }
@@ -32,9 +35,13 @@ function RecoverPassword() {
 
   return (
     <>
+      <a className="skip-link" href="#main-content">
+        Pular para o conteúdo
+      </a>
+
       <Header />
 
-      <main className="login">
+      <main id="main-content" tabIndex={-1} className="login">
         <section className="login__container">
           <span className="login__eyebrow">RECUPERAÇÃO DE ACESSO</span>
 
@@ -45,7 +52,11 @@ function RecoverPassword() {
             redefinir sua senha.
           </p>
 
-          <form className="login__form" onSubmit={handleSubmit}>
+          <form
+            className="login__form"
+            onSubmit={handleSubmit}
+            aria-busy={loading}
+          >
             <div className="login__field">
               <label htmlFor="recover-email">E-mail</label>
 
@@ -66,13 +77,23 @@ function RecoverPassword() {
             </div>
 
             {message && (
-              <p className="register__success" role="status">
+              <p
+                className="register__success"
+                role="status"
+                aria-live="polite"
+                aria-atomic="true"
+              >
                 {message}
               </p>
             )}
 
             {error && (
-              <p className="login__error" role="alert">
+              <p
+                className="login__error"
+                role="alert"
+                aria-live="assertive"
+                aria-atomic="true"
+              >
                 {error}
               </p>
             )}

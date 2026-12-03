@@ -92,4 +92,8 @@
   .movie-card__poster img {
     transition: none;
   }
+
+  .movie-card:hover .movie-card__poster img {
+    transform: none;
+  }
 }

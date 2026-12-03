@@ -63,7 +63,7 @@
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  font-family: var(--font-secondary);
+  font-family: var(--font-primary);
   font-size: var(--font-size-sm);
 }
 
@@ -84,7 +84,7 @@
   background-color: var(--color-accent);
   border: none;
   border-radius: var(--radius-md);
-  font-family: var(--font-secondary);
+  font-family: var(--font-primary);
   font-size: var(--font-size-sm);
   font-weight: 700;
   cursor: pointer;
@@ -143,4 +143,9 @@
   color: #6fcf97;
   font-size: var(--font-size-sm);
   line-height: var(--line-height-normal);
+}
+
+.register__button:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
 }

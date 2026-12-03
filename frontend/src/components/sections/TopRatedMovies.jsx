@@ -75,7 +75,7 @@ function TopRatedMovies() {
         aria-busy={loading}
       >
         {loading ? (
-          <p>Carregando ranking...</p>
+          <p role="status">Carregando ranking...</p>
         ) : error ? (
           <p role="alert">
             Não foi possível carregar o ranking. Tente novamente mais tarde.
@@ -85,7 +85,7 @@ function TopRatedMovies() {
             <MovieCard key={movie.id} movie={movie} />
           ))
         ) : (
-          <p>Nenhum filme no ranking no momento.</p>
+          <p role="status">Nenhum filme no ranking no momento.</p>
         )}
       </div>
     </section>

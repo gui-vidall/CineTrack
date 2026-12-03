@@ -90,9 +90,13 @@ function Favorites() {
 
   return (
     <>
+      <a className="skip-link" href="#main-content">
+        Pular para o conteúdo
+      </a>
+
       <Header />
 
-      <main className="favorites-page">
+      <main id="main-content" tabIndex={-1} className="favorites-page">
         {actionError && (
           <p className="favorites-page__feedback--error" role="alert">
             {actionError}
@@ -118,14 +122,18 @@ function Favorites() {
             {error}
           </p>
         ) : favorites.length === 0 ? (
-          <div className="favorites-page__empty">
+          <div className="favorites-page__empty" role="status">
             <h2>Sua coleção está vazia</h2>
             <p>Explore o catálogo e adicione seus filmes favoritos.</p>
             <Link to="/filmes">Explorar filmes</Link>
           </div>
         ) : (
           <>
-            <div className="favorites-page__grid" aria-live="polite">
+            <div
+              className="favorites-page__grid"
+              aria-live="polite"
+              aria-busy={removingMovieId !== null}
+            >
               {favorites.map((movie) => (
                 <article className="favorites-page__card" key={movie.filme_id}>
                   <Link to={`/filmes/${movie.filme_id}`}>
@@ -136,6 +144,10 @@ function Favorites() {
                           "https://placehold.co/400x600/1e2024/f1ede5?text=Imagem+indisponivel"
                         }
                         alt={`Pôster de ${movie.titulo}`}
+                        width="400"
+                        height="600"
+                        loading="lazy"
+                        decoding="async"
                         onError={(event) => {
                           event.currentTarget.onerror = null;
                           event.currentTarget.src =
@@ -159,7 +171,7 @@ function Favorites() {
                     <button
                       type="button"
                       onClick={() => handleRemove(movie)}
-                      disabled={removingMovieId === movie.filme_id}
+                      disabled={removingMovieId !== null}
                     >
                       {removingMovieId === movie.filme_id
                         ? "Removendo..."

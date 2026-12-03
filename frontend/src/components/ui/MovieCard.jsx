@@ -3,17 +3,19 @@ import { Link } from "react-router-dom";
 
 function MovieCard({ movie }) {
   return (
-    <Link
-      to={`/filmes/${movie.id}`}
-      className="movie-card__link"
-      aria-label={`Ver detalhes de ${movie.title}`}
-    >
+    <Link to={`/filmes/${movie.id}`} className="movie-card__link">
       <article className="movie-card">
         <div className="movie-card__poster">
           <img
-            src={movie.poster}
+            src={
+              movie.poster ||
+              "https://placehold.co/400x600/1e2024/f1ede5?text=Imagem+indisponivel"
+            }
             alt={`Pôster do filme ${movie.title}`}
+            width="400"
+            height="600"
             loading="lazy"
+            decoding="async"
             onError={(event) => {
               event.currentTarget.onerror = null;
 
